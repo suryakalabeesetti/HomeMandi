@@ -37,10 +37,16 @@ class Settings:
                     "(it must start with postgresql:// or postgres://). Refusing to start "
                     "against SQLite in production - set DATABASE_URL to your Supabase connection string."
                 )
-            if self.SECRET_KEY == "dev-only-secret-change-me":
+            placeholder_keys = {
+                "dev-only-secret-change-me",
+                "change-this-to-a-long-random-secret-in-production",
+            }
+            if self.SECRET_KEY in placeholder_keys or len(self.SECRET_KEY) < 32:
                 raise RuntimeError(
-                    "ENVIRONMENT=production but SECRET_KEY is still the development default. "
-                    "Set a long random SECRET_KEY before deploying."
+                    "ENVIRONMENT=production but SECRET_KEY is still a development placeholder "
+                    "or too short (must be at least 32 random characters). Set a long random "
+                    "SECRET_KEY before deploying - e.g. generate one with: "
+                    "python -c \"import secrets; print(secrets.token_urlsafe(48))\""
                 )
 
 
