@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import api from '../../services/api'
+import api, { apiErrorMessage } from '../../services/api'
 import RestaurantCard from '../../components/RestaurantCard.jsx'
 import { LOCATIONS, toCityFilterValue } from '../../constants/locations.js'
 
@@ -18,9 +18,12 @@ export default function Restaurants() {
   const [minRating, setMinRating] = useState(0)
   const [openOnly, setOpenOnly] = useState(false)
   const [sort, setSort] = useState('rating')
+  const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
     api.get('/api/restaurants', {
       params: {
         search: search || undefined,
@@ -30,8 +33,10 @@ export default function Restaurants() {
         open_only: openOnly || undefined,
         sort,
       },
-    }).then((res) => setRestaurants(res.data)).finally(() => setLoading(false))
-  }, [search, city, cuisine, minRating, openOnly, sort])
+    }).then((res) => setRestaurants(res.data))
+      .catch((err) => setError(apiErrorMessage(err)))
+      .finally(() => setLoading(false))
+  }, [search, city, cuisine, minRating, openOnly, sort, reloadKey])
 
   return (
     <div className="container section">
@@ -66,7 +71,12 @@ export default function Restaurants() {
       </div>
 
       {loading ? (
-        <div className="spinner-wrap">Loading restaurants...</div>
+        <div className="spinner-wrap">Loading restaurants... (the server may take a few seconds to wake up)</div>
+      ) : error ? (
+        <div className="empty-state">
+          We couldn't reach Home Mandi's servers right now. {error}
+          <div className="mt-16"><button className="btn btn-outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</button></div>
+        </div>
       ) : restaurants.length === 0 ? (
         <div className="empty-state">
           {city !== 'All' ? `Home Mandi isn't live in ${city} just yet - we're expanding soon!` : 'No restaurants match your filters.'}

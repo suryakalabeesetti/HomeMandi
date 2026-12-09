@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../../services/api'
+import api, { apiErrorMessage } from '../../services/api'
 import RestaurantCard from '../../components/RestaurantCard.jsx'
 import { LOCATIONS, toCityFilterValue } from '../../constants/locations.js'
 
@@ -9,15 +9,19 @@ export default function Home() {
   const [search, setSearch] = useState('')
   const [location, setLocation] = useState(localStorage.getItem('hm_location') || 'Hyderabad')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
     localStorage.setItem('hm_location', location)
     setLoading(true)
+    setError(null)
     api.get('/api/restaurants', { params: { sort: 'rating', city: toCityFilterValue(location) } })
       .then((res) => setRestaurants(res.data.slice(0, 4)))
+      .catch((err) => setError(apiErrorMessage(err)))
       .finally(() => setLoading(false))
-  }, [location])
+  }, [location, reloadKey])
 
   const handleSearch = (e) => {
     e.preventDefault()
@@ -58,7 +62,12 @@ export default function Home() {
           <p>Top-rated mandi houses loved by Home Mandi customers.</p>
         </div>
         {loading ? (
-          <div className="spinner-wrap">Loading restaurants...</div>
+          <div className="spinner-wrap">Loading restaurants... (the server may take a few seconds to wake up)</div>
+        ) : error ? (
+          <div className="empty-state">
+            We couldn't reach Home Mandi's servers right now. {error}
+            <div className="mt-16"><button className="btn btn-outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</button></div>
+          </div>
         ) : restaurants.length === 0 ? (
           <div className="empty-state">
             Home Mandi isn't live in {location} just yet - we're expanding soon! Meanwhile, explore our Hyderabad restaurants.

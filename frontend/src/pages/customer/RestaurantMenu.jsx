@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import api from '../../services/api'
+import api, { apiErrorMessage } from '../../services/api'
 import MenuItemCard from '../../components/MenuItemCard.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 
@@ -9,19 +9,29 @@ export default function RestaurantMenu() {
   const [restaurant, setRestaurant] = useState(null)
   const [offers, setOffers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [activeCategory, setActiveCategory] = useState(null)
   const { itemCount } = useCart()
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
     api.get(`/api/restaurants/${id}`).then((res) => {
       setRestaurant(res.data)
       setActiveCategory(res.data.categories[0]?.id ?? null)
-    }).finally(() => setLoading(false))
+    }).catch((err) => setError(apiErrorMessage(err)))
+      .finally(() => setLoading(false))
     api.get(`/api/restaurants/${id}/offers`).then((res) => setOffers(res.data)).catch(() => {})
-  }, [id])
+  }, [id, reloadKey])
 
-  if (loading) return <div className="spinner-wrap">Loading menu...</div>
+  if (loading) return <div className="spinner-wrap">Loading menu... (the server may take a few seconds to wake up)</div>
+  if (error) return (
+    <div className="empty-state">
+      We couldn't reach Home Mandi's servers right now. {error}
+      <div className="mt-16"><button className="btn btn-outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</button></div>
+    </div>
+  )
   if (!restaurant) return <div className="empty-state">Restaurant not found.</div>
 
   const activeItems = restaurant.categories.find((c) => c.id === activeCategory)?.items || []
