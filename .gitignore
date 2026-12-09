@@ -1,0 +1,24 @@
+
+# Python
+__pycache__/
+*.pyc
+backend/venv/
+backend/.venv/
+backend/*.db
+backend/*.db-journal
+backend/.env
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.vercel/
+
+# Env files anywhere (belt and suspenders - never commit real credentials)
+.env
+.env.local
+.env.production
+
+# Misc
+*.log
+.DS_Store
