@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from app.database import get_db
 from app.models.restaurant import Restaurant
+from app.models.menu import MenuCategory
 from app.models.offer import RestaurantOffer
 from app.models.review import RestaurantReview
 from app.schemas.restaurant import RestaurantOut, RestaurantDetailOut
@@ -68,10 +69,20 @@ def list_cities(db: Session = Depends(get_db)):
 
 @router.get("/{restaurant_id}", response_model=RestaurantDetailOut)
 def get_restaurant(restaurant_id: int, db: Session = Depends(get_db)):
+    # A single query eager-loads categories, each category's items, and the restaurant's
+    # full item list together - avoids the N+1 round trip per category (and a further one
+    # for menu_items) that previously made this endpoint slow against the remote DB.
     restaurant = (
         db.query(Restaurant)
-        .options(joinedload(Restaurant.categories))
-        .filter(Restaurant.id == restaurant_id, Restaurant.status == RestaurantStatus.APPROVED)
+        .options(
+            joinedload(Restaurant.categories).joinedload(MenuCategory.items),
+            joinedload(Restaurant.menu_items),
+        )
+        .filter(
+            Restaurant.id == restaurant_id,
+            Restaurant.status == RestaurantStatus.APPROVED,
+            Restaurant.is_active == True,  # noqa: E712
+        )
         .first()
     )
     if not restaurant:

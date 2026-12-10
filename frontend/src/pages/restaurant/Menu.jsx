@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api, { apiErrorMessage } from '../../services/api'
+import { queryClient } from '../../lib/queryClient.js'
 
 const BLANK_ITEM = { category_id: '', name: '', description: '', image: '', price: '', is_veg: true, is_available: true, serving_size: 'Regular (serves 1)', customization_options: '', prep_time_minutes: '' }
 
@@ -17,6 +18,11 @@ export default function RestaurantMenuManage() {
   const load = () => {
     api.get('/api/restaurant-dashboard/menu/categories').then((res) => setCategories(res.data))
     api.get('/api/restaurant-dashboard/menu/items').then((res) => setItems(res.data))
+    // The customer-facing menu/listing cache doesn't know this restaurant's public id from
+    // here, so invalidate broadly by key prefix - correct and cheap, since only an owner's
+    // own tab is ever affected.
+    queryClient.invalidateQueries({ queryKey: ['restaurant'] })
+    queryClient.invalidateQueries({ queryKey: ['restaurants'] })
   }
   useEffect(() => { load() }, [])
 

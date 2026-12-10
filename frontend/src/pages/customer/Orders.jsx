@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api from '../../services/api'
 import OrderStatusBadge from '../../components/OrderStatusBadge.jsx'
+import { queryKeys } from '../../lib/queryClient.js'
 
 export default function Orders() {
-  const [orders, setOrders] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: queryKeys.orders(),
+    queryFn: async ({ signal }) => (await api.get('/api/orders/mine', { signal })).data,
+    staleTime: 15_000,
+  })
 
-  useEffect(() => { api.get('/api/orders/mine').then((res) => setOrders(res.data)).finally(() => setLoading(false)) }, [])
-
-  if (loading) return <div className="spinner-wrap">Loading orders...</div>
+  if (isLoading) return <div className="spinner-wrap">Loading orders...</div>
   if (orders.length === 0) return <div className="container section empty-state"><h3>No orders yet</h3><Link className="btn btn-primary mt-16" to="/restaurants">Order Now</Link></div>
 
   return (

@@ -1,16 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
+import { queryKeys } from '../../lib/queryClient.js'
 
 export default function Returns() {
-  const [containers, setContainers] = useState([])
-  const [returns, setReturns] = useState([])
+  const queryClient = useQueryClient()
+  const { data: containers = [] } = useQuery({
+    queryKey: ['containers'],
+    queryFn: async ({ signal }) => (await api.get('/api/containers/mine', { signal })).data,
+  })
+  const { data: returns = [] } = useQuery({
+    queryKey: queryKeys.returns(),
+    queryFn: async ({ signal }) => (await api.get('/api/containers/returns/mine', { signal })).data,
+  })
   const [error, setError] = useState('')
 
-  const load = () => {
-    api.get('/api/containers/mine').then((res) => setContainers(res.data))
-    api.get('/api/containers/returns/mine').then((res) => setReturns(res.data))
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['containers'] })
+    queryClient.invalidateQueries({ queryKey: queryKeys.returns() })
   }
-  useEffect(() => { load() }, [])
 
   const activeBalance = containers.filter((c) => c.status === 'issued')
   const outstanding = containers.filter((c) => c.status === 'issued').reduce((s, c) => s + c.quantity, 0)
@@ -19,7 +27,7 @@ export default function Returns() {
     setError('')
     try {
       await api.post('/api/containers/returns', { issued_container_id: container.id, quantity: container.quantity })
-      load()
+      invalidate()
     } catch (e) {
       setError(apiErrorMessage(e))
     }

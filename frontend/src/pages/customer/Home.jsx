@@ -1,27 +1,32 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
 import RestaurantCard from '../../components/RestaurantCard.jsx'
+import RestaurantListSkeleton from '../../components/RestaurantListSkeleton.jsx'
 import { LOCATIONS, toCityFilterValue } from '../../constants/locations.js'
+import { queryKeys } from '../../lib/queryClient.js'
 
 export default function Home() {
-  const [restaurants, setRestaurants] = useState([])
   const [search, setSearch] = useState('')
   const [location, setLocation] = useState(localStorage.getItem('hm_location') || 'Hyderabad')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [reloadKey, setReloadKey] = useState(0)
   const navigate = useNavigate()
 
-  useEffect(() => {
-    localStorage.setItem('hm_location', location)
-    setLoading(true)
-    setError(null)
-    api.get('/api/restaurants', { params: { sort: 'rating', city: toCityFilterValue(location) } })
-      .then((res) => setRestaurants(res.data.slice(0, 4)))
-      .catch((err) => setError(apiErrorMessage(err)))
-      .finally(() => setLoading(false))
-  }, [location, reloadKey])
+  useEffect(() => { localStorage.setItem('hm_location', location) }, [location])
+
+  const city = toCityFilterValue(location)
+  const {
+    data: allRestaurants = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.restaurants({ city, sort: 'rating' }),
+    queryFn: async ({ signal }) => (await api.get('/api/restaurants', { signal, params: { sort: 'rating', city } })).data,
+    staleTime: 30_000,
+  })
+  const restaurants = allRestaurants.slice(0, 4)
 
   const handleSearch = (e) => {
     e.preventDefault()
@@ -61,12 +66,12 @@ export default function Home() {
           <h2>Featured Restaurants in {location}</h2>
           <p>Top-rated mandi houses loved by Home Mandi customers.</p>
         </div>
-        {loading ? (
-          <div className="spinner-wrap">Loading restaurants... (the server may take a few seconds to wake up)</div>
-        ) : error ? (
+        {isLoading ? (
+          <RestaurantListSkeleton count={4} />
+        ) : isError ? (
           <div className="empty-state">
-            We couldn't reach Home Mandi's servers right now. {error}
-            <div className="mt-16"><button className="btn btn-outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</button></div>
+            We couldn't reach Home Mandi's servers right now. {apiErrorMessage(error)}
+            <div className="mt-16"><button className="btn btn-outline" onClick={() => refetch()}>Retry</button></div>
           </div>
         ) : restaurants.length === 0 ? (
           <div className="empty-state">

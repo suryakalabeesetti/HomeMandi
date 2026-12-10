@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api, { apiErrorMessage } from '../../services/api'
+import { queryClient } from '../../lib/queryClient.js'
 
 const BLANK = { title: '', discount_type: 'percent', discount_value: '', min_order_amount: 0, max_discount_amount: '', expiry_date: '', is_active: true }
 
@@ -9,7 +10,12 @@ export default function RestaurantOffers() {
   const [form, setForm] = useState(BLANK)
   const [error, setError] = useState('')
 
-  const load = () => api.get('/api/restaurant-dashboard/offers').then((res) => setOffers(res.data))
+  const load = () => {
+    api.get('/api/restaurant-dashboard/offers').then((res) => setOffers(res.data))
+    // Same reasoning as the menu-management page - this doesn't know its own public
+    // restaurant id, so invalidate the customer-facing offers cache broadly by prefix.
+    queryClient.invalidateQueries({ queryKey: ['restaurant-offers'] })
+  }
   useEffect(() => { load() }, [])
 
   const handleSubmit = async (e) => {

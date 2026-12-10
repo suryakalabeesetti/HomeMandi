@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
+import { queryKeys } from '../../lib/queryClient.js'
 
 const BLANK = { label: 'Home', full_name: '', phone: '', line1: '', city: '', postal_code: '', instructions: '', is_default: false }
 
 export default function Addresses() {
-  const [addresses, setAddresses] = useState([])
+  const queryClient = useQueryClient()
+  const { data: addresses = [] } = useQuery({
+    queryKey: queryKeys.addresses(),
+    queryFn: async ({ signal }) => (await api.get('/api/addresses', { signal })).data,
+  })
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(BLANK)
   const [error, setError] = useState('')
 
-  const load = () => api.get('/api/addresses').then((res) => setAddresses(res.data))
-  useEffect(() => { load() }, [])
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.addresses() })
 
   const startNew = () => { setEditing('new'); setForm(BLANK) }
   const startEdit = (a) => { setEditing(a.id); setForm(a) }
@@ -22,7 +27,7 @@ export default function Addresses() {
       if (editing === 'new') await api.post('/api/addresses', form)
       else await api.put(`/api/addresses/${editing}`, form)
       setEditing(null)
-      load()
+      invalidate()
     } catch (e2) {
       setError(apiErrorMessage(e2))
     }
@@ -30,7 +35,7 @@ export default function Addresses() {
 
   const handleDelete = async (id) => {
     await api.delete(`/api/addresses/${id}`)
-    load()
+    invalidate()
   }
 
   return (

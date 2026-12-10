@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
 import { useCart } from '../../context/CartContext.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { queryKeys } from '../../lib/queryClient.js'
 
 const PAYMENT_METHODS = [
   { value: 'demo_online', label: 'Demo Online Payment' },
@@ -23,7 +25,16 @@ export default function Checkout() {
   const [form, setForm] = useState({ delivery_name: user?.full_name || '', delivery_phone: user?.phone || '', delivery_line1: '', delivery_city: '', delivery_postal_code: '', delivery_instructions: '' })
   const [couponCode] = useState(location.state?.couponCode || '')
   const [wantsThali] = useState(location.state?.wantsThali ?? true)
-  const [offers, setOffers] = useState([])
+  // Same cache key as the restaurant menu page's offers query - if the customer just came
+  // from there, this is already cached and renders instantly with no extra request.
+  const { data: offers = [] } = useQuery({
+    queryKey: queryKeys.restaurantOffers(cart.restaurant?.id),
+    queryFn: async ({ signal }) => (await api.get(`/api/restaurants/${cart.restaurant.id}/offers`, { signal })).data,
+    enabled: !!cart.restaurant,
+    staleTime: 60_000,
+    retry: false,
+    throwOnError: false,
+  })
   const [offerId, setOfferId] = useState(null)
   const [breakdown, setBreakdown] = useState(null)
   const [paymentMethod, setPaymentMethod] = useState('demo_online')
@@ -48,7 +59,6 @@ export default function Checkout() {
       const def = res.data.find((a) => a.is_default) || res.data[0]
       if (def) applyAddress(def)
     })
-    api.get(`/api/restaurants/${cart.restaurant.id}/offers`).then((res) => setOffers(res.data)).catch(() => {})
     refreshBreakdown()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

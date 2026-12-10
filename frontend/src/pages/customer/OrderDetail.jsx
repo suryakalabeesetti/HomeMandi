@@ -1,50 +1,63 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
 import OrderStatusBadge from '../../components/OrderStatusBadge.jsx'
+import { queryKeys } from '../../lib/queryClient.js'
 
 const STEPS = ['pending', 'accepted', 'preparing', 'ready', 'out_for_delivery', 'delivered']
 
 export default function OrderDetail() {
   const { id } = useParams()
-  const [order, setOrder] = useState(null)
-  const [payment, setPayment] = useState(null)
+  const queryClient = useQueryClient()
   const [cancelReason, setCancelReason] = useState('')
   const [showCancel, setShowCancel] = useState(false)
   const [error, setError] = useState('')
-  const [review, setReview] = useState(null)
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' })
   const [reviewError, setReviewError] = useState('')
 
-  const load = () => {
-    api.get(`/api/orders/${id}`).then((res) => setOrder(res.data))
-    api.get(`/api/payments/order/${id}`).then((res) => setPayment(res.data)).catch(() => {})
-    api.get(`/api/orders/${id}/review`).then((res) => setReview(res.data)).catch(() => {})
+  // Polls every 10s for live status (preparing -> out for delivery -> delivered, etc.) -
+  // this still renders the last-known order instantly from cache on revisit.
+  const { data: order } = useQuery({
+    queryKey: queryKeys.order(id),
+    queryFn: async ({ signal }) => (await api.get(`/api/orders/${id}`, { signal })).data,
+    refetchInterval: 10_000,
+  })
+  const { data: payment } = useQuery({
+    queryKey: ['order-payment', id],
+    queryFn: async ({ signal }) => (await api.get(`/api/payments/order/${id}`, { signal })).data,
+    retry: false,
+    throwOnError: false,
+  })
+  const { data: review } = useQuery({
+    queryKey: ['order-review', id],
+    queryFn: async ({ signal }) => (await api.get(`/api/orders/${id}/review`, { signal })).data,
+    retry: false,
+    throwOnError: false,
+  })
+
+  const invalidateOrder = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.order(id) })
+    queryClient.invalidateQueries({ queryKey: ['order-review', id] })
+    queryClient.invalidateQueries({ queryKey: queryKeys.orders() })
   }
 
   const submitReview = async () => {
     setReviewError('')
     try {
-      const { data } = await api.post(`/api/orders/${id}/review`, reviewForm)
-      setReview(data)
+      await api.post(`/api/orders/${id}/review`, reviewForm)
+      invalidateOrder()
     } catch (e) {
       setReviewError(apiErrorMessage(e))
     }
   }
-
-  useEffect(() => {
-    load()
-    const interval = setInterval(load, 10000)
-    return () => clearInterval(interval)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
 
   const handleCancel = async () => {
     setError('')
     try {
       await api.post(`/api/orders/${id}/cancel`, { reason: cancelReason || 'Changed my mind' })
       setShowCancel(false)
-      load()
+      invalidateOrder()
     } catch (e) {
       setError(apiErrorMessage(e))
     }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api, { apiErrorMessage } from '../../services/api'
+import { invalidateRestaurant } from '../../lib/queryClient.js'
 
 const DAYS = [
   { key: 'mon', label: 'Mon' }, { key: 'tue', label: 'Tue' }, { key: 'wed', label: 'Wed' },
@@ -46,6 +47,7 @@ export default function RestaurantProfile() {
       })
       setForm(data)
       setMessage('Profile updated successfully.')
+      invalidateRestaurant(data.id)
     } catch (e2) {
       setError(apiErrorMessage(e2))
     }

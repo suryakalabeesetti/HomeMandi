@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api from '../../services/api'
+import { queryKeys } from '../../lib/queryClient.js'
 
 export default function Offers() {
-  const [coupons, setCoupons] = useState([])
   const navigate = useNavigate()
-
-  useEffect(() => { api.get('/api/coupons/active').then((res) => setCoupons(res.data)) }, [])
+  const { data: coupons = [] } = useQuery({
+    queryKey: queryKeys.coupons(),
+    queryFn: async ({ signal }) => (await api.get('/api/coupons/active', { signal })).data,
+    staleTime: 30_000,
+  })
 
   return (
     <div className="container section">

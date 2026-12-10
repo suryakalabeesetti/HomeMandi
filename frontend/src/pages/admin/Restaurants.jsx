@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api, { apiErrorMessage } from '../../services/api'
+import { queryClient, queryKeys } from '../../lib/queryClient.js'
 
 const BLANK = { owner_full_name: '', owner_email: '', owner_phone: '', owner_password: 'Owner@123', name: '', cuisine: '', description: '', address: '', city: '', postal_code: '', cover_image: '', min_order_amount: 150 }
 
@@ -31,8 +32,16 @@ export default function AdminRestaurants() {
     }
   }
 
-  const act = async (id, action) => { await api.post(`/api/admin/restaurants/${id}/${action}`); load(); setDetail(null) }
-  const toggleActive = async (r) => { await api.put(`/api/admin/restaurants/${r.id}`, { is_active: !r.is_active }); load() }
+  // Approving/rejecting/activating a restaurant here directly changes what customers see
+  // for it (or whether it shows up at all), so invalidate its cached detail and every
+  // cached listing page immediately rather than waiting for staleTime to expire.
+  const invalidateCustomerCache = (id) => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.restaurant(id) })
+    queryClient.invalidateQueries({ queryKey: ['restaurants'] })
+  }
+
+  const act = async (id, action) => { await api.post(`/api/admin/restaurants/${id}/${action}`); load(); setDetail(null); invalidateCustomerCache(id) }
+  const toggleActive = async (r) => { await api.put(`/api/admin/restaurants/${r.id}`, { is_active: !r.is_active }); load(); invalidateCustomerCache(r.id) }
 
   const openDetail = async (r) => {
     const { data } = await api.get(`/api/admin/restaurants/${r.id}`)
@@ -46,6 +55,7 @@ export default function AdminRestaurants() {
     setReason('')
     load()
     setDetail(null)
+    invalidateCustomerCache(id)
   }
 
   return (

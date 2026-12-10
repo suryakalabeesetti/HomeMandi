@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api from '../../services/api'
 import OrderStatusBadge from '../../components/OrderStatusBadge.jsx'
+import { queryKeys } from '../../lib/queryClient.js'
 
 export default function OrderConfirmation() {
   const { id } = useParams()
-  const [order, setOrder] = useState(null)
-
-  useEffect(() => { api.get(`/api/orders/${id}`).then((res) => setOrder(res.data)) }, [id])
+  // Same cache key as the order-tracking page - navigating there next is instant.
+  const { data: order } = useQuery({
+    queryKey: queryKeys.order(id),
+    queryFn: async ({ signal }) => (await api.get(`/api/orders/${id}`, { signal })).data,
+  })
 
   if (!order) return <div className="spinner-wrap">Loading...</div>
 

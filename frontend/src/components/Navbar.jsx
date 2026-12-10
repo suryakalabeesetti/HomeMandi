@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
+import ProfileMenu from './ProfileMenu.jsx'
 
 const LINKS = [
   { to: '/', label: 'Home' },
@@ -41,16 +42,13 @@ export default function Navbar() {
           ))}
           {user && <NavLink to="/orders">My Orders</NavLink>}
         </nav>
-        <div className="navbar-links">
+        <div className="navbar-actions">
           <Link to="/cart" className="navbar-cart">
             🛒 Cart
             {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
           </Link>
           {user ? (
-            <>
-              <NavLink to="/profile">{user.full_name.split(' ')[0]}</NavLink>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowLogoutConfirm(true)}>Logout</button>
-            </>
+            <ProfileMenu user={user} onLogoutClick={() => setShowLogoutConfirm(true)} />
           ) : (
             <Link to="/login" className="btn btn-primary btn-sm">Login</Link>
           )}
@@ -71,14 +69,6 @@ export default function Navbar() {
             <NavLink key={l.to} to={l.to} end={l.to === '/'} onClick={closeMenu}>{l.label}</NavLink>
           ))}
           {user && <NavLink to="/orders" onClick={closeMenu}>My Orders</NavLink>}
-          {user ? (
-            <>
-              <NavLink to="/profile" onClick={closeMenu}>{user.full_name.split(' ')[0]}'s Profile</NavLink>
-              <button onClick={() => { closeMenu(); setShowLogoutConfirm(true) }}>Logout</button>
-            </>
-          ) : (
-            <NavLink to="/login" onClick={closeMenu}>Login</NavLink>
-          )}
         </div>
       )}
 

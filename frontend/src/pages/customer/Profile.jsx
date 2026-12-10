@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api, { apiErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 export default function Profile() {
   const { user } = useAuth()
   const [form, setForm] = useState({ full_name: user?.full_name || '', phone: user?.phone || '' })
-  const [loyalty, setLoyalty] = useState(null)
+  const { data: loyalty } = useQuery({
+    queryKey: ['loyalty'],
+    queryFn: async ({ signal }) => (await api.get('/api/loyalty/mine', { signal })).data,
+  })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    api.get('/api/loyalty/mine').then((res) => setLoyalty(res.data))
-  }, [])
 
   const handleSave = async (e) => {
     e.preventDefault()
