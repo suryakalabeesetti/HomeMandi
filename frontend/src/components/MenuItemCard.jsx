@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCart } from '../context/CartContext.jsx'
+import ImageWithFallback from './ImageWithFallback.jsx'
 
 export default function MenuItemCard({ item, restaurant }) {
   const { cart, addItem, updateQuantity } = useCart()
@@ -25,7 +26,7 @@ export default function MenuItemCard({ item, restaurant }) {
 
   return (
     <div className="food-card">
-      {item.image && <img className="food-card-img" src={item.image} alt={item.name} />}
+      <ImageWithFallback className="food-card-img" src={item.image} alt={item.name} />
       <div className="food-card-body">
         <h4>
           <span className={`veg-dot ${!item.is_veg ? 'nonveg-dot' : ''}`} />

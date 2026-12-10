@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import api, { apiErrorMessage } from '../../services/api'
 import { useCart } from '../../context/CartContext.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 
 export default function Cart() {
   const { cart, updateQuantity, removeItem, clearCart } = useCart()
@@ -60,7 +61,7 @@ export default function Cart() {
         <div style={{ flex: 2, minWidth: 300, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {cart.items.map((item) => (
             <div key={`${item.menu_item_id}-${item.customization}`} className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-              {item.image && <img src={item.image} alt={item.name} style={{ width: 64, height: 64, borderRadius: 8, objectFit: 'cover' }} />}
+              <ImageWithFallback src={item.image} alt={item.name} style={{ width: 64, height: 64, borderRadius: 8, objectFit: 'cover' }} />
               <div style={{ flex: 1 }}>
                 <strong>{item.name}</strong>
                 {item.customization && <div className="muted" style={{ fontSize: 12.5 }}>{item.customization}</div>}

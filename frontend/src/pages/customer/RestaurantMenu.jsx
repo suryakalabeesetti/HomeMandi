@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import api, { apiErrorMessage } from '../../services/api'
 import MenuItemCard from '../../components/MenuItemCard.jsx'
+import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 
 export default function RestaurantMenu() {
@@ -39,7 +40,7 @@ export default function RestaurantMenu() {
   return (
     <div>
       <div style={{ height: 230, position: 'relative' }}>
-        <img src={restaurant.cover_image} alt={restaurant.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <ImageWithFallback src={restaurant.cover_image} alt={restaurant.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
       <div className="container" style={{ marginTop: -46 }}>
         <div className="card" style={{ marginBottom: 24 }}>

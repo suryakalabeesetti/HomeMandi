@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
+import ImageWithFallback from './ImageWithFallback.jsx'
 
 export default function RestaurantCard({ restaurant }) {
   return (
     <Link to={`/restaurants/${restaurant.id}`} className="restaurant-card">
-      <img className="restaurant-card-img" src={restaurant.cover_image} alt={restaurant.name} />
+      <ImageWithFallback className="restaurant-card-img" src={restaurant.cover_image} alt={restaurant.name} />
       <div className="restaurant-card-body">
         <div className="restaurant-card-top">
           <h3>{restaurant.name}</h3>
